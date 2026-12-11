@@ -127,13 +127,15 @@ export default function RegisterPage() {
         const msg = data?.message || "Akun berhasil terdaftar ke database SQLite!";
         setSuccessMsg(msg);
 
-        // Simpan sesi ke localStorage
+        // Simpan sesi ke localStorage (default role: user/operator)
         const userData = {
           id: data?.user_id ? String(data.user_id) : `user-${Date.now()}`,
           name: form.name.trim(),
           email: form.email.trim().toLowerCase(),
+          role: data?.role === "admin" ? "admin" : "user",
         };
         localStorage.setItem("hydrosmart_user", JSON.stringify(userData));
+        window.dispatchEvent(new CustomEvent("hydrosmart_user_changed", { detail: userData }));
 
         // Arahkan ke dashboard setelah 1.5 detik agar pesan sukses terbaca
         setTimeout(() => {

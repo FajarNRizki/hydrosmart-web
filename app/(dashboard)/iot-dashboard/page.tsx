@@ -196,7 +196,6 @@ export default function IoTDashboardPage() {
                     exit={{ opacity: 0 }}
                     className="w-full h-full"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={cameraUrl}
                       alt="Streaming Kamera Hidroponik"

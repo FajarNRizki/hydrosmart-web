@@ -19,6 +19,7 @@ import { useAuthRole } from "@/context/AuthRoleContext";
 import { useHydroSystem } from "@/context/HydroSystemContext";
 import { usePlantingSchedule } from "@/context/PlantingScheduleContext";
 import { useTelemetryQuery } from "@/hooks/useTelemetryQuery";
+import { HYDRO_SYSTEMS } from "@/lib/hydro-system";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -31,6 +32,17 @@ const PAGE_TITLES: Record<string, string> = {
   "/about": "Tentang Aplikasi",
 };
 
+const MOBILE_PAGE_TITLES: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/monitoring": "Monitoring",
+  "/calendar": "Kalender",
+  "/iot-dashboard": "Live Cam",
+  "/control": "Kontrol",
+  "/history": "Riwayat",
+  "/profile": "Profil",
+  "/about": "Tentang",
+};
+
 interface HeaderProps {
   onMenuOpen: () => void;
   userRole?: "admin" | "user";
@@ -39,6 +51,7 @@ interface HeaderProps {
 export default function Header({ onMenuOpen }: HeaderProps) {
   const pathname = usePathname();
   const title = PAGE_TITLES[pathname] ?? "HydroSmart";
+  const mobileTitle = MOBILE_PAGE_TITLES[pathname] ?? title;
   const { isAdmin, toggleRole } = useAuthRole();
   const { activeSystem } = useHydroSystem();
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -85,13 +98,28 @@ export default function Header({ onMenuOpen }: HeaderProps) {
     time: string;
   }> = [];
 
+  const sysCfg = activeSystem === "VERTICAL" ? HYDRO_SYSTEMS.vertikal : HYDRO_SYSTEMS.dft;
+
   if (telemetry) {
-    if (telemetry.ph !== null && (telemetry.ph < 5.5 || telemetry.ph > 6.5)) {
+    const { ph: phThr, tds: tdsThr, temp: tempThr } = sysCfg.thresholds;
+
+    if (telemetry.ph !== null && (telemetry.ph < phThr.min || telemetry.ph > phThr.max)) {
       alerts.push({
         id: "alert-ph",
         type: "warning",
         title: `pH Di Luar Rentang Ideal (${telemetry.ph.toFixed(2)})`,
-        desc: `Nilai pH ${activeSystem} berada di luar target 5.5 – 6.5. Periksa larutan nutrisi.`,
+        desc: `Nilai pH ${activeSystem} berada di luar target ${phThr.label}. Periksa larutan nutrisi.`,
+        time: "Baru saja",
+      });
+    }
+
+    const tempVal = telemetry.suhu_air ?? telemetry.temperature ?? null;
+    if (tempVal !== null && (tempVal < tempThr.min || tempVal > tempThr.max)) {
+      alerts.push({
+        id: "alert-temp",
+        type: "warning",
+        title: `Suhu Lingkungan Di Luar Batas (${tempVal.toFixed(1)} °C)`,
+        desc: `Suhu lingkungan modul ${activeSystem} berada di luar rentang ideal ${tempThr.label}.`,
         time: "Baru saja",
       });
     }
@@ -106,12 +134,12 @@ export default function Header({ onMenuOpen }: HeaderProps) {
       });
     }
 
-    if (telemetry.tds !== null && (telemetry.tds < 400 || telemetry.tds > 1500)) {
+    if (telemetry.tds !== null && (telemetry.tds < tdsThr.min || telemetry.tds > tdsThr.max)) {
       alerts.push({
         id: "alert-tds",
         type: "warning",
-        title: `Fluktuasi TDS Nutrisi (${Math.round(telemetry.tds)} PPM)`,
-        desc: "Konsentrasi PPM nutrisi terdeteksi abnormal dari batas setpoint.",
+        title: `Nutrisi TDS Di Luar Target (${Math.round(telemetry.tds)} PPM)`,
+        desc: `Konsentrasi TDS ${activeSystem} berada di luar target ideal ${tdsThr.label}.`,
         time: "Baru saja",
       });
     }
@@ -186,8 +214,9 @@ export default function Header({ onMenuOpen }: HeaderProps) {
                   <Leaf className="w-3.5 h-3.5 text-white" />
                 </div>
               )}
-              <h1 className="text-xs sm:text-base font-bold text-zinc-900 dark:text-zinc-100 tracking-tight truncate max-w-[85px] xs:max-w-[130px] sm:max-w-none">
-                {title}
+              <h1 className="text-xs sm:text-base font-bold text-zinc-900 dark:text-zinc-100 tracking-tight truncate max-w-[100px] sm:max-w-none">
+                <span className="sm:hidden">{mobileTitle}</span>
+                <span className="hidden sm:inline">{title}</span>
               </h1>
             </div>
           </div>

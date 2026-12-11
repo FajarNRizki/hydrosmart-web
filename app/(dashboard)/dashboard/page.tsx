@@ -25,6 +25,7 @@ import { useHydroSystem } from "@/context/HydroSystemContext";
 import { useAuthRole } from "@/context/AuthRoleContext";
 import { useTelemetryQuery, useTelemetryHistoryQuery } from "@/hooks/useTelemetryQuery";
 import { useGatewayConfig } from "@/context/GatewayConfigContext";
+import { HYDRO_SYSTEMS } from "@/lib/hydro-system";
 import PlantingStatusBanner from "@/components/calendar/PlantingStatusBanner";
 
 /* ─── Types ──────────────────────────────────────────────── */
@@ -80,7 +81,8 @@ export default function DashboardPage() {
   const { data: history = [], refetch: refetchHistory } = useTelemetryHistoryQuery(system, historyHours);
 
   const isDft = system === "DFT";
-  const plant = isDft ? "Pakcoy" : "Selada";
+  const systemConfig = isDft ? HYDRO_SYSTEMS.dft : HYDRO_SYSTEMS.vertikal;
+  const plant = systemConfig.crop;
 
   const telemetry: Telemetry | null = rawTelemetry ? {
     ph: rawTelemetry.ph,
@@ -134,13 +136,27 @@ export default function DashboardPage() {
     }
   };
 
-  /* ─── 4. Ambang Batas Target Sesuai Komoditas ─── */
-  const phTarget = { min: 5.5, max: 6.5, label: "5.5 - 6.5" };
-  const tdsTarget = isDft
-    ? { min: 800, max: 1200, label: "800 - 1200" }
-    : { min: 560, max: 850, label: "560 - 850" };
-  const tempTarget = { min: 22, max: 27, label: "22 - 27" };
-  const waterTarget = { min: 50, max: 100, label: "> 50" };
+  /* ─── 4. Ambang Batas Target Sesuai Komoditas (Sumber Tunggal HYDRO_SYSTEMS) ─── */
+  const phTarget = {
+    min: systemConfig.thresholds.ph.min,
+    max: systemConfig.thresholds.ph.max,
+    label: `${systemConfig.thresholds.ph.min} - ${systemConfig.thresholds.ph.max}`,
+  };
+  const tdsTarget = {
+    min: systemConfig.thresholds.tds.min,
+    max: systemConfig.thresholds.tds.max,
+    label: `${systemConfig.thresholds.tds.min} - ${systemConfig.thresholds.tds.max}`,
+  };
+  const tempTarget = {
+    min: systemConfig.thresholds.temp.min,
+    max: systemConfig.thresholds.temp.max,
+    label: `${systemConfig.thresholds.temp.min} - ${systemConfig.thresholds.temp.max}`,
+  };
+  const waterTarget = {
+    min: systemConfig.thresholds.water.min,
+    max: systemConfig.thresholds.water.max,
+    label: "> 50",
+  };
 
   const phStatus = getStatus(telemetry?.ph, phTarget.min, phTarget.max, "ph");
   const tdsStatus = getStatus(telemetry?.tds, tdsTarget.min, tdsTarget.max, "tds");
@@ -183,8 +199,8 @@ export default function DashboardPage() {
     },
     {
       key: "temp",
-      label: "Suhu Air",
-      shortLabel: "Suhu Air",
+      label: "Suhu Lingkungan",
+      shortLabel: "Suhu Lingkungan",
       stripColor: "bg-[#d97706]",
       valueColor: "text-[#d97706] dark:text-[#fbbf24]",
       value: telemetry?.suhu_air !== null && telemetry?.suhu_air !== undefined ? telemetry.suhu_air.toFixed(1) : "--",
@@ -224,7 +240,7 @@ export default function DashboardPage() {
                 <div className="flex items-start justify-between gap-1 mb-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <div className={`w-1.5 h-4 sm:h-5 rounded-full shrink-0 ${s.stripColor}`} />
-                    <span className="text-[11px] sm:text-xs font-semibold text-zinc-600 dark:text-zinc-300 uppercase tracking-wide truncate">
+                    <span className="text-[10.5px] sm:text-xs font-semibold text-zinc-600 dark:text-zinc-300 uppercase tracking-tight sm:tracking-wide truncate">
                       <span className="sm:hidden">{s.shortLabel}</span>
                       <span className="hidden sm:inline">{s.label}</span>
                     </span>
@@ -432,7 +448,6 @@ export default function DashboardPage() {
             <div className="relative aspect-video rounded-2xl overflow-hidden bg-zinc-950 flex items-center justify-center shadow-inner">
               {isStreamOn ? (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={cameraUrl}
                     alt={`Streaming Kamera ${plant}`}

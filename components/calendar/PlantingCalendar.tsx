@@ -17,6 +17,8 @@ import {
   Award,
   AlertTriangle,
   Droplets,
+  Database,
+  Download,
 } from "lucide-react";
 import { usePlantingSchedule } from "@/context/PlantingScheduleContext";
 import { useHydroSystem } from "@/context/HydroSystemContext";
@@ -57,6 +59,7 @@ export default function PlantingCalendar() {
     cropMetrics,
     activeSchedule,
     activeMetrics,
+    syncStatus,
     updateSchedule,
     updateCropSchedule,
     setActiveCrop,
@@ -173,6 +176,42 @@ export default function PlantingCalendar() {
     jumpToMonthOf(todayISO);
   };
 
+  const handleExportScheduleCsv = () => {
+    const headers = [
+      "Komoditas",
+      "Tanggal Semai (0 HSS)",
+      "Pindah Tanam (14 HSS / 0 HST)",
+      "Target Panen",
+      "Target Total (HSS)",
+      "Usia Saat Ini (HSS)",
+      "Usia Tanam (HST)",
+      "Fase",
+    ];
+    const rows = (Object.keys(CROP_PRESETS) as CropType[]).map((key) => {
+      const m = cropMetrics[key];
+      return [
+        `"${m.preset.name}"`,
+        m.sowDate,
+        m.transplantDate,
+        m.harvestTargetDate,
+        m.totalTargetHss,
+        m.isBeforeSow ? 0 : m.hss,
+        m.isBeforeSow || m.isNurseryPhase ? 0 : m.hst,
+        `"${m.phaseLabel}"`,
+      ].join(",");
+    });
+    const csv = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `HydroSmart_Jadwal_Tanam_${todayISO}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const {
     preset,
     sowDate,
@@ -188,7 +227,6 @@ export default function PlantingCalendar() {
     isNurseryPhase,
     isHarvestReady,
     isOverdue,
-    daysUntilHarvestTarget,
     progressPercent,
     phaseLabel,
     phaseDetail,
@@ -228,6 +266,27 @@ export default function PlantingCalendar() {
                 {isDft ? <Sprout size={12} /> : <Layers size={12} />}
                 <span>{isDft ? "Modul DFT" : "Modul Vertikal"}</span>
               </span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border flex items-center gap-1 ${
+                  syncStatus === "synced"
+                    ? "bg-[#e8f5e9] dark:bg-[#1b2b1a] text-[#2e7d32] dark:text-[#4ade80] border-[#c8e6c9] dark:border-[#2d472c]"
+                    : "bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                }`}
+                title={
+                  syncStatus === "synced"
+                    ? "Jadwal semai tersinkron ke database server Raspberry Pi 3"
+                    : "Tersimpan di browser lokal (sinkronisasi otomatis aktif saat endpoint server /api/planting-schedule tersedia)"
+                }
+              >
+                <Database size={11} />
+                <span>
+                  {syncStatus === "synced"
+                    ? "Server RPi Tersinkron"
+                    : syncStatus === "syncing"
+                    ? "Menyinkronkan..."
+                    : "Simpan Lokal Browser"}
+                </span>
+              </span>
             </div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
               Otomatis hitung Hari Setelah Semai (HSS), Hari Setelah Tanam (HST), dan jadwal panen sesuai jenis komoditas.
@@ -252,6 +311,15 @@ export default function PlantingCalendar() {
           >
             <Clock size={13} />
             <span>Semai Hari Ini</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportScheduleCsv}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#1f2b1e] text-zinc-700 dark:text-zinc-200 border border-[#e5ebd9] dark:border-[#263524] hover:bg-[#f0f4ea] dark:hover:bg-[#253d24] transition-all cursor-pointer flex items-center gap-1.5"
+            title="Unduh catatan jadwal semai seluruh tanaman ke file CSV"
+          >
+            <Download size={13} />
+            <span>Ekspor Jadwal</span>
           </button>
         </div>
       </div>

@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Leaf } from "lucide-react";
 
 export default function SplashPage() {
   const router = useRouter();
   const [progress, setProgress] = useState(0);
-  const [phase, setPhase] = useState<"logo" | "loading" | "done">("logo");
 
   useEffect(() => {
     // Animate progress bar
@@ -16,7 +15,6 @@ export default function SplashPage() {
       setProgress((p) => {
         if (p >= 100) {
           clearInterval(timer);
-          setPhase("done");
           return 100;
         }
         return p + 2;

@@ -10,7 +10,6 @@ import {
   FlaskConical,
   Droplets,
   Radio,
-  Zap,
   Layers,
   BarChart2,
   Flame,
@@ -23,6 +22,9 @@ import {
   Waves,
   ShieldCheck,
   SlidersHorizontal,
+  ArrowRight,
+  Network,
+  Server,
 } from "lucide-react";
 
 const TEAM = [
@@ -53,7 +55,7 @@ const TEAM = [
 ];
 
 const TECH_STACK = [
-  { label: "Raspberry Pi 4", Icon: Cpu, desc: "Edge Computing & Sensor Gateway" },
+  { label: "Raspberry Pi 3", Icon: Cpu, desc: "Edge Computing & Sensor Gateway" },
   { label: "YOLOv8 Vision", Icon: Eye, desc: "Deteksi Kesehatan Kanopi Daun" },
   { label: "Fuzzy Logic", Icon: Brain, desc: "Algoritma Otomasi Dosis Nutrisi" },
   { label: "Probe pH Analog", Icon: FlaskConical, desc: "Monitoring Keasaman Air (±0.1 pH)" },
@@ -124,7 +126,7 @@ export default function AboutPage() {
               <h2 style={{ fontFamily: "'Outfit',sans-serif" }}>Tentang Proyek HydroSmart</h2>
             </div>
             <p className="text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-              <strong>HydroSmart</strong> adalah sistem monitoring dan kontrol hidroponik modern berbasis Internet of Things (IoT) yang dirancang untuk mendukung otomatisasi budidaya tanaman presisi. Sistem ini menghubungkan sensor-sensor telemetri fisik (*pH, TDS nutrisi, suhu air, dan level tandon*) ke kontroler gateway secara real-time.
+              <strong>HydroSmart</strong> adalah sistem monitoring dan kontrol hidroponik modern berbasis Internet of Things (IoT) yang dirancang untuk mendukung otomatisasi budidaya tanaman presisi. Sistem ini menghubungkan sensor-sensor telemetri fisik (*pH, TDS nutrisi, suhu lingkungan, dan level tandon*) ke kontroler gateway secara real-time.
             </p>
             <p className="text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
               Platform ini mengelola 2 instalasi hidroponik yang berbeda karakteristiknya: 
@@ -160,6 +162,95 @@ export default function AboutPage() {
                   <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">{goal}</p>
                 </div>
               ))}
+            </div>
+          </motion.div>
+
+          {/* Topologi & Blok Diagram Arsitektur IoT */}
+          <motion.div
+            className="bg-white dark:bg-[#182117] rounded-3xl border border-[#e5ebd9] dark:border-[#263524] shadow-xs p-5 sm:p-6 space-y-4"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100">
+                <Network className="w-5 h-5 text-[#2e7d32] dark:text-[#4ade80]" />
+                <h2 style={{ fontFamily: "'Outfit',sans-serif" }}>Topologi & Arsitektur Sistem IoT</h2>
+              </div>
+              <span className="self-start sm:self-auto px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#e8f5e9] dark:bg-[#1b2b1a] text-[#2e7d32] dark:text-[#4ade80] border border-[#c8e6c9] dark:border-[#2d472c]">
+                End-to-End Pipeline
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+              {/* Layer 1: Lapangan */}
+              <div className="p-4 rounded-2xl bg-[#f7f9f2] dark:bg-[#151d14] border border-[#e5ebd9] dark:border-[#263524] flex flex-col justify-between space-y-2.5 relative">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                      1. Layer Sensor & Aktuator
+                    </span>
+                    <Radio className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                    Node DFT & Vertikal
+                  </h3>
+                  <ul className="text-[11px] text-zinc-500 dark:text-zinc-400 space-y-1 leading-relaxed">
+                    <li>• Probe pH, Sensor TDS PPM, Suhu Lingkungan & Ultrasonik HC-SR04</li>
+                    <li>• Solenoid Valve 12V & Pompa Peristaltik A/B</li>
+                    <li>• Modul Kamera Pemantau Kanopi</li>
+                  </ul>
+                </div>
+                <div className="hidden md:flex items-center justify-end text-[#2e7d32] dark:text-[#4ade80]">
+                  <ArrowRight className="w-4 h-4" />
+                </div>
+              </div>
+
+              {/* Layer 2: Edge Gateway */}
+              <div className="p-4 rounded-2xl bg-[#e8f5e9]/60 dark:bg-[#1b2b1a]/80 border border-[#c8e6c9] dark:border-[#2d472c] flex flex-col justify-between space-y-2.5">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#2e7d32] dark:text-[#4ade80]">
+                      2. Edge Gateway & AI
+                    </span>
+                    <Server className="w-4 h-4 text-[#2e7d32] dark:text-[#4ade80]" />
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                    Raspberry Pi 3
+                  </h3>
+                  <ul className="text-[11px] text-zinc-600 dark:text-zinc-300 space-y-1 leading-relaxed">
+                    <li>• Flask REST API (:5000) & Database Historis</li>
+                    <li>• AI Vision YOLOv8 & Stream MJPEG (:5001)</li>
+                    <li>• Kontrol Fuzzy Logic Dosing Nutrisi</li>
+                  </ul>
+                </div>
+                <div className="hidden md:flex items-center justify-end text-[#2e7d32] dark:text-[#4ade80]">
+                  <ArrowRight className="w-4 h-4" />
+                </div>
+              </div>
+
+              {/* Layer 3: Aplikasi & Cloud Tunnel */}
+              <div className="p-4 rounded-2xl bg-[#e0f2fe]/50 dark:bg-[#12283a]/60 border border-[#bae6fd] dark:border-[#1e405e] flex flex-col justify-between space-y-2.5">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#0284c7] dark:text-[#38bdf8]">
+                      3. Web App & Akses Publik
+                    </span>
+                    <Globe className="w-4 h-4 text-[#0284c7] dark:text-[#38bdf8]" />
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                    Next.js 16 + Cloudflare Tunnel
+                  </h3>
+                  <ul className="text-[11px] text-zinc-600 dark:text-zinc-300 space-y-1 leading-relaxed">
+                    <li>• Reverse Proxy Rewrites (`/api/*` & `/video_feed`)</li>
+                    <li>• Dashboard SCADA Laptop & Smartphone</li>
+                    <li>• Proteksi Role & Kalender HSS/HST</li>
+                  </ul>
+                </div>
+                <span className="text-[10px] font-mono font-bold text-[#0284c7] dark:text-[#38bdf8]">
+                  HTTPS Secure Access
+                </span>
+              </div>
             </div>
           </motion.div>
 
@@ -209,7 +300,7 @@ export default function AboutPage() {
             </div>
 
             <div className="space-y-3.5">
-              {TEAM.map((member, i) => (
+              {TEAM.map((member) => (
                 <div
                   key={member.name}
                   className="p-4 rounded-2xl bg-[#f7f9f2] dark:bg-[#151d14] border border-[#e5ebd9] dark:border-[#263524] transition-all hover:border-[#2e7d32] dark:hover:border-[#4ade80]"

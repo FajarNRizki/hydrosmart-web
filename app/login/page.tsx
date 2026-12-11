@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Eye, EyeOff, Leaf, Mail, Lock, ArrowRight, Wifi, AlertCircle } from "lucide-react";
+import { Eye, EyeOff, Leaf, Mail, Lock, ArrowRight, AlertCircle } from "lucide-react";
 
 /* ── Reusable input wrapper with icon (placed outside component to prevent unmounting on typing) ── */
 function InputIcon({
@@ -75,8 +75,10 @@ export default function LoginPage() {
           id: data?.user_id ? String(data.user_id) : "user-001",
           name: data?.nama || data?.name || form.email.split("@")[0],
           email: form.email.trim().toLowerCase(),
+          role: data?.role === "admin" ? "admin" : "user",
         };
         localStorage.setItem("hydrosmart_user", JSON.stringify(userData));
+        window.dispatchEvent(new CustomEvent("hydrosmart_user_changed", { detail: userData }));
         router.replace("/dashboard");
       } else {
         // Jika server menolak
@@ -84,10 +86,7 @@ export default function LoginPage() {
       }
     } catch (err) {
       console.error("Gagal terhubung ke server:", err);
-      // Fallback lokal jika gateway offline
-      const userData = { id: "user-001", name: form.email.split("@")[0], email: form.email };
-      localStorage.setItem("hydrosmart_user", JSON.stringify(userData));
-      router.replace("/dashboard");
+      setError("Gagal terhubung ke server Gateway. Pastikan backend Flask dan koneksi jaringan aktif.");
     } finally {
       setLoading(false);
     }

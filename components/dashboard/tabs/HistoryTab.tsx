@@ -10,8 +10,9 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
-import { LineChart, Clock, TrendingDown, TrendingUp, BarChart2, AlertCircle, Sprout, Layers, Download, Check } from "lucide-react";
+import { LineChart, Clock, TrendingDown, TrendingUp, BarChart2, AlertCircle, Sprout, Layers, Download, Check, Table2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useHydroSystem } from "@/context/HydroSystemContext";
+import { HYDRO_SYSTEMS } from "@/lib/hydro-system";
 
 export type HydroSystem = "DFT" | "VERTICAL";
 
@@ -43,13 +44,13 @@ export default function HistoryTab({
   selectedRange,
   onRangeChange,
   selectedSystem,
-  onSelectSystem,
 }: HistoryTabProps) {
   const context = useHydroSystem();
   const activeSystem = selectedSystem || context.activeSystem;
-  const handleSelect = onSelectSystem || context.setActiveSystem;
+  const sysConfig = activeSystem === "DFT" ? HYDRO_SYSTEMS.dft : HYDRO_SYSTEMS.vertikal;
 
-  const [activeMetric, setActiveMetric] = useState<"ph" | "tds" | "temperature">("ph");
+  const [activeMetric, setActiveMetric] = useState<"ph" | "tds" | "temperature" | "water_level">("ph");
+  const [tablePage, setTablePage] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
 
@@ -61,13 +62,13 @@ export default function HistoryTab({
     setIsExporting(true);
 
     const plant = activeSystem === "DFT" ? "Pakcoy" : "Selada";
-    const headers = ["No", "Timestamp", "Modul Sistem", "Komoditas", "pH Air", "TDS Nutrisi (PPM)", "Suhu Air (C)", "Level Tangki (%)"];
+    const headers = ["No", "Timestamp", "Modul Sistem", "Komoditas", "pH Air", "TDS Nutrisi (PPM)", "Suhu Lingkungan (C)", "Level Tangki (%)"];
     
     const rows = historyData.map((d, idx) => {
       const timeVal = d.timestamp || d.time || "-";
       const phVal = d.ph !== null && d.ph !== undefined ? Number(d.ph).toFixed(2) : "-";
       const tdsVal = d.tds !== null && d.tds !== undefined ? Math.round(d.tds) : "-";
-      const tempVal = d.suhu_air ?? d.temperature ?? "-";
+      const tempVal = d.suhu_air ?? d.temperature ?? d.suhu ?? "-";
       const levelVal = d.level_air ?? d.water_level ?? "-";
       return [
         idx + 1,
@@ -112,17 +113,15 @@ export default function HistoryTab({
         timeLabel = d.timestamp;
       }
     }
+    const rawTemp = d.temperature ?? d.suhu_air ?? d.suhu;
+    const rawWater = d.level_air ?? d.water_level;
     return {
       ...d,
       displayTime: timeLabel || "--:--",
       ph: typeof d.ph === "number" ? Number(d.ph.toFixed(2)) : null,
       tds: typeof d.tds === "number" ? Math.round(d.tds) : null,
-      temperature:
-        typeof d.temperature === "number"
-          ? Number(d.temperature.toFixed(1))
-          : typeof d.suhu_air === "number"
-          ? Number(d.suhu_air.toFixed(1))
-          : null,
+      temperature: typeof rawTemp === "number" ? Number(rawTemp.toFixed(1)) : null,
+      water_level: typeof rawWater === "number" ? Math.round(rawWater) : null,
     };
   });
 
@@ -141,31 +140,46 @@ export default function HistoryTab({
     ph: {
       label: "pH Air",
       unit: "pH",
-      color: "#f59e0b",
-      gradientFrom: "rgba(245,158,11,0.3)",
-      gradientTo: "rgba(245,158,11,0.0)",
+      color: "#2e7d32",
+      gradientFrom: "rgba(46,125,50,0.3)",
+      gradientTo: "rgba(46,125,50,0.0)",
       domain: [4.5, 8.5],
-      standard: "5.5 - 6.5 pH",
+      standard: sysConfig.thresholds.ph.label,
     },
     tds: {
       label: "TDS Nutrisi",
       unit: "PPM",
-      color: "#06b6d4",
-      gradientFrom: "rgba(6,182,212,0.3)",
-      gradientTo: "rgba(6,182,212,0.0)",
+      color: "#0284c7",
+      gradientFrom: "rgba(2,132,199,0.3)",
+      gradientTo: "rgba(2,132,199,0.0)",
       domain: activeSystem === "DFT" ? [500, 1500] : [300, 1100],
-      standard: activeSystem === "DFT" ? "800 – 1200 PPM (Pakcoy)" : "560 – 850 PPM (Selada)",
+      standard: `${sysConfig.thresholds.tds.label} (${sysConfig.crop})`,
     },
     temperature: {
-      label: "Temperatur Air",
+      label: "Suhu Lingkungan",
       unit: "°C",
-      color: "#ef4444",
-      gradientFrom: "rgba(239,68,68,0.3)",
-      gradientTo: "rgba(239,68,68,0.0)",
+      color: "#d97706",
+      gradientFrom: "rgba(217,119,6,0.3)",
+      gradientTo: "rgba(217,119,6,0.0)",
       domain: [18, 36],
-      standard: activeSystem === "DFT" ? "24 – 28 °C" : "22 – 27 °C",
+      standard: sysConfig.thresholds.temp.label,
+    },
+    water_level: {
+      label: "Level Tangki",
+      unit: "%",
+      color: "#0891b2",
+      gradientFrom: "rgba(8,145,178,0.3)",
+      gradientTo: "rgba(8,145,178,0.0)",
+      domain: [0, 100],
+      standard: sysConfig.thresholds.water.label,
     },
   };
+
+  const rowsPerPage = 10;
+  const reversedRows = [...formattedData].reverse();
+  const totalPages = Math.max(1, Math.ceil(reversedRows.length / rowsPerPage));
+  const safePage = Math.min(tablePage, totalPages);
+  const paginatedRows = reversedRows.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage);
 
   const currentConfig = metricConfigs[activeMetric];
 
@@ -301,7 +315,18 @@ export default function HistoryTab({
               : "bg-[#fef3c7] dark:bg-[#2d2210] text-[#d97706] dark:text-[#fbbf24] hover:bg-[#fde68a] dark:hover:bg-[#3d3016]"
           }`}
         >
-          Temperatur Air
+          Suhu Lingkungan
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveMetric("water_level")}
+          className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer flex-shrink-0 ${
+            activeMetric === "water_level"
+              ? "bg-[#0891b2] text-white shadow-xs"
+              : "bg-[#e0f7fa] dark:bg-[#102b30] text-[#0891b2] dark:text-[#22d3ee] hover:bg-[#b2ebf2] dark:hover:bg-[#163a42]"
+          }`}
+        >
+          Level Tangki (%)
         </button>
       </div>
 
@@ -333,7 +358,7 @@ export default function HistoryTab({
               <AlertCircle className="w-8 h-8 text-zinc-300 dark:text-zinc-600" />
               <p className="text-sm font-medium">Belum ada riwayat data sensor yang tercatat.</p>
               <p className="text-xs text-zinc-400 dark:text-zinc-500">
-                Data akan terisi secara otomatis seiring tersambungnya sensor fisik Raspberry Pi 4.
+                Data akan terisi secara otomatis seiring tersambungnya sensor fisik Raspberry Pi 3.
               </p>
             </div>
           ) : (
@@ -449,6 +474,104 @@ export default function HistoryTab({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* ─── Tabel Log Pembacaan Telemetri Historis ─── */}
+      <div className="bg-white dark:bg-[#182117] rounded-3xl border border-[#e5ebd9] dark:border-[#263524] shadow-xs p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Table2 className="w-5 h-5 text-[#2e7d32] dark:text-[#4ade80]" />
+            <div>
+              <h4
+                className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100"
+                style={{ fontFamily: "'Outfit',sans-serif" }}
+              >
+                Log Rekaman Data Sensor ({sysConfig.label})
+              </h4>
+              <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                Riwayat pencatatan mentah dari database gateway untuk verifikasi & audit
+              </p>
+            </div>
+          </div>
+
+          <span className="self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-bold bg-[#f7f9f2] dark:bg-[#151d14] text-zinc-600 dark:text-zinc-300 border border-[#e5ebd9] dark:border-[#263524] tabular-nums">
+            Total {formattedData.length} Sampel
+          </span>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-[#e5ebd9] dark:border-[#263524]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#f7f9f2] dark:bg-[#151d14] border-b border-[#e5ebd9] dark:border-[#263524] text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <tr>
+                <th className="py-3 px-3.5 font-bold">Waktu</th>
+                <th className="py-3 px-3.5 font-bold">pH Air</th>
+                <th className="py-3 px-3.5 font-bold">TDS (PPM)</th>
+                <th className="py-3 px-3.5 font-bold">Suhu Lingk. (°C)</th>
+                <th className="py-3 px-3.5 font-bold">Level Tangki (%)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#f0f4ea] dark:divide-[#263524]">
+              {paginatedRows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-zinc-400 dark:text-zinc-500">
+                    Belum ada baris log telemetri pada rentang waktu ini.
+                  </td>
+                </tr>
+              ) : (
+                paginatedRows.map((row, idx) => (
+                  <tr
+                    key={`${row.timestamp || row.displayTime}-${idx}`}
+                    className="hover:bg-[#f7f9f2]/70 dark:hover:bg-[#151d14]/60 transition-colors"
+                  >
+                    <td className="py-2.5 px-3.5 font-mono text-zinc-600 dark:text-zinc-300 whitespace-nowrap">
+                      {row.timestamp || row.displayTime}
+                    </td>
+                    <td className="py-2.5 px-3.5 font-bold text-[#2e7d32] dark:text-[#4ade80] tabular-nums">
+                      {row.ph !== null ? row.ph.toFixed(2) : "--"}
+                    </td>
+                    <td className="py-2.5 px-3.5 font-bold text-[#0284c7] dark:text-[#38bdf8] tabular-nums">
+                      {row.tds !== null ? row.tds : "--"}
+                    </td>
+                    <td className="py-2.5 px-3.5 font-bold text-[#d97706] dark:text-[#fbbf24] tabular-nums">
+                      {row.temperature !== null ? `${row.temperature.toFixed(1)} °C` : "--"}
+                    </td>
+                    <td className="py-2.5 px-3.5 font-bold text-[#0891b2] dark:text-[#22d3ee] tabular-nums">
+                      {row.water_level !== null ? `${row.water_level}%` : "--"}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {reversedRows.length > rowsPerPage && (
+          <div className="flex items-center justify-between pt-1 text-xs">
+            <span className="text-zinc-400 dark:text-zinc-500 font-medium">
+              Halaman {safePage} dari {totalPages}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setTablePage((p) => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                className="px-2.5 py-1.5 rounded-xl border border-[#e5ebd9] dark:border-[#263524] text-zinc-600 dark:text-zinc-300 hover:bg-[#f0f4ea] dark:hover:bg-[#1f2b1e] disabled:opacity-40 cursor-pointer flex items-center gap-1"
+              >
+                <ChevronLeft size={14} />
+                <span>Prev</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTablePage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage >= totalPages}
+                className="px-2.5 py-1.5 rounded-xl border border-[#e5ebd9] dark:border-[#263524] text-zinc-600 dark:text-zinc-300 hover:bg-[#f0f4ea] dark:hover:bg-[#1f2b1e] disabled:opacity-40 cursor-pointer flex items-center gap-1"
+              >
+                <span>Next</span>
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

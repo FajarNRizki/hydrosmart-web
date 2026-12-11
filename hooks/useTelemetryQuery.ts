@@ -65,14 +65,18 @@ export function useTelemetryHistoryQuery(system: 'DFT' | 'VERTICAL' = 'DFT', hou
       }
       const data = await res.json();
       if (Array.isArray(data)) {
-        return data.map((d: any, i: number) => ({
-          time: d.time || (d.timestamp ? d.timestamp.split(' ')[1]?.slice(0, 5) : `${i}`),
-          timestamp: d.timestamp || d.time || '',
-          tds: typeof d.tds === 'number' ? Math.round(d.tds) : null,
-          ph: typeof d.ph === 'number' ? Number(d.ph.toFixed(2)) : null,
-          suhu: typeof d.suhu_air === 'number' ? Number(d.suhu_air.toFixed(1)) : (typeof d.temperature === 'number' ? Number(d.temperature.toFixed(1)) : null),
-          level_air: typeof d.level_air === 'number' ? Math.round(d.level_air) : null,
-        }));
+        return data.map((d: any, i: number) => {
+          const rawTemp = d.suhu_air ?? d.suhu_ruangan ?? d.suhu_lingkungan ?? d.temperature;
+          const rawWater = d.level_air ?? d.water_level;
+          return {
+            time: d.time || (d.timestamp ? d.timestamp.split(' ')[1]?.slice(0, 5) : `${i}`),
+            timestamp: d.timestamp || d.time || '',
+            tds: typeof d.tds === 'number' ? Math.round(d.tds) : null,
+            ph: typeof d.ph === 'number' ? Number(d.ph.toFixed(2)) : null,
+            suhu: typeof rawTemp === 'number' ? Number(rawTemp.toFixed(1)) : null,
+            level_air: typeof rawWater === 'number' ? Math.round(rawWater) : null,
+          };
+        });
       }
       return [];
     },

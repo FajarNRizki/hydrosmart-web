@@ -285,7 +285,7 @@ export default function ProfilePage() {
               <div className="space-y-1.5 text-xs pt-1 border-t border-[#f0f4ea] dark:border-[#263524]">
                 <div className="flex justify-between py-1">
                   <span className="text-zinc-400 dark:text-zinc-500">Gateway IoT:</span>
-                  <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200">Raspberry Pi 4</span>
+                  <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200">Raspberry Pi 3</span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-zinc-400 dark:text-zinc-500">IP Gateway:</span>

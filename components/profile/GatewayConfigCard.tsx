@@ -150,7 +150,7 @@ export default function GatewayConfigCard() {
               </span>
             </div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Ubah alamat IP Raspberry Pi 4 secara dinamis saat berpindah jaringan tanpa mengubah kode
+              Ubah alamat IP Raspberry Pi 3 secara dinamis saat berpindah jaringan tanpa mengubah kode
             </p>
           </div>
         </div>

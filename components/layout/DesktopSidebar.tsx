@@ -173,7 +173,7 @@ export default function DesktopSidebar() {
             <button
               type="button"
               onClick={toggleRole}
-              title="Klik untuk simulasi switch role (Admin vs Operator)"
+              title={isAdmin ? "Turunkan ke mode Operator / Viewer" : "Verifikasi PIN untuk masuk mode Administrator"}
               className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 hover:text-[#2e7d32] dark:hover:text-[#4ade80] flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-white dark:hover:bg-[#232f21] cursor-pointer transition-colors"
             >
               <RefreshCw size={10} />
